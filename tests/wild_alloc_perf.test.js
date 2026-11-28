@@ -59,7 +59,7 @@ t('evalLines: 的中の払戻を手計算と一致・11点や重複は対象外'
 });
 t('実データ: 件数・投資額の整合(平買い=n×1,200円・配分=n×5000円。参入対象はKとM(edge)の和集合)', () => {
   const r = A.computeAllocPerf(); assert.ok(r && r.days > 30);
-  for (const k of A.KEYS) { const x = r.tiers[k]; assert.strictEqual(x.flat.inv, x.n * 1200, k); assert.ok(Math.abs(x.alloc.inv - x.n * 5000) <= x.n * 300, k); assert.ok(x.hit <= x.n); assert.ok(x.flat.gami <= x.hit && x.alloc.gami <= x.hit); }
+  for (const k of A.KEYS) { const x = r.tiers[k]; assert.ok(x.flat.inv <= x.n * 1200 && (x.n * 1200 - x.flat.inv) % 100 === 0, k); assert.ok(x.alloc.inv <= x.n * 5000 + x.n * 300, k); /* 2026-11-28: 返還艇を含む買い目は投資が戻る(投資は n×1,200円 以下) */ assert.ok(x.hit <= x.n); assert.ok(x.flat.gami <= x.hit && x.alloc.gami <= x.hit); }
   const T = r.tiers; assert.ok(T['参入対象'].n <= T['K'].n + T['M(edge)'].n && T['参入対象'].n >= Math.max(T['K'].n, T['M(edge)'].n));
   assert.ok(T['M(edge)'].n <= T['M'].n);
   assert.strictEqual(r.daily.reduce((s, d) => s + d.entry.n, 0), T['参入対象'].n);
@@ -91,7 +91,7 @@ t('俺の参入×配分: 台帳の買い目(最後の1件・live・bet のみ)�
   assert.ok(Math.abs(m.flat.pay - (e1.flat.pay + e2.flat.pay)) <= 1); assert.ok(Math.abs(m.alloc.pay - (e1.alloc.pay + e2.alloc.pay)) <= 1);
   assert.strictEqual(m.daily.reduce((s, d) => s + d.n, 0), 2);
   const real = A.computeMineAlloc(W.readLedger()); assert.ok(real.n > 100);
-  assert.ok(Math.abs(real.alloc.inv - real.n * 5000) <= real.n * 300); assert.strictEqual(real.daily.reduce((s, d) => s + d.n, 0), real.n);
+  assert.ok(real.alloc.inv <= real.n * 5000 + real.n * 300); assert.strictEqual(real.daily.reduce((s, d) => s + d.n, 0), real.n);
   // 11月以降は全点100円なので 平買い=実際
   const nov = A.computeMineAlloc(W.readLedger(), { from: '2026-11-01' }); assert.strictEqual(nov.flat.inv, nov.act.inv); assert.ok(Math.abs(nov.flat.pay - nov.act.pay) <= 1);
 });

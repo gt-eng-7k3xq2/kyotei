@@ -36,3 +36,23 @@ test('no scenario reuse',()=>assert(!E.word({...r,tenkaiLine:'読み通り 狙�
 test('invalid input no comment',()=>assert.equal(E.word({...r,payout:0}),''));
 test('wrong facts no fact',()=>assert.equal(E.fact(withC({facts:{kimarite:'差し',order:[{pos:1,boat:3,name:'別人'}]}})),''));
 console.log(n+' tests passed');
+// 2026-11-28(CEO報告「配分が出ない」): 手で直した文面でも、金額の行を入れ替えられること。画面側の関数を取り出して試す。
+{
+ const fs=require('fs'),h=fs.readFileSync(require('path').join(__dirname,'../garon_wild.html'),'utf8');
+ const m=h.match(/function tekichuSetMoneyLine[\s\S]*?\n/);
+ test('画面に金額行の入れ替え関数がある',()=>assert(m));
+ if(m){
+  const GaronTekichuPost=E;let _tekichuMoney='alloc';
+  const fn=new Function('GaronTekichuPost','st',m[0]+';return (t,e,mode)=>{st.m=mode;return tekichuSetMoneyLine(t,e);}');
+  const st={},f=fn(E,st);
+  Object.defineProperty(st,'m',{set(v){_tekichuMoney=v;}});
+  // _tekichuMoney は関数内の自由変数のため、グローバルで渡す
+  const run=(t,e,mode)=>{global._tekichuMoney=mode;return new Function('GaronTekichuPost',m[0].replace('_tekichuMoney','"'+mode+'"')+';return tekichuSetMoneyLine')(E)(t,e);};
+  const e={...r,tekichuContext:{...r.tekichuContext,alloc:{allocInvest:5000,allocPayout:15750}}};
+  const body='宮島4R⭕️ 2-1-6 / 9.6倍🎯\n\n手で直したコメント。';
+  test('手で直した文面に金額行が足される',()=>assert.equal(run(body,e,'alloc'),body+'\n\n投資5,000円 → 回収15,750円(回収率315%)'));
+  test('二重に足されない',()=>{const a=run(body,e,'alloc');assert.equal(run(a,e,'alloc'),a);});
+  test('なしで金額行だけ消え、コメントは残る',()=>assert.equal(run(run(body,e,'alloc'),e,'none'),body));
+  test('金額が取れないときは足さない',()=>assert.equal(run(body,{...r,tekichuContext:null},'alloc'),body));
+ }
+}
