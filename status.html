@@ -35,7 +35,7 @@
   td{font-size:12px;padding:7px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;} tr:last-child td{border-bottom:none;}
   .up{color:var(--ok);} .dn{color:var(--err);} .mu{color:var(--mu);}
   .tg{display:inline-block;min-width:26px;text-align:center;font-weight:800;font-size:13px;border-radius:6px;padding:2px 6px;border:1px solid var(--line)}
-  .tg-S{color:#4ade80;border-color:#4ade80}.tg-A{color:#38bdf8;border-color:#38bdf8}.tg-B{color:#fbbf24;border-color:#fbbf24}.tg-M{color:#a5b4fc;border-color:#a5b4fc}.tg-X{color:#f472b6;border-color:#f472b6}.tg-K{color:#fb923c !important;border-color:#fb923c !important}
+  .tg-S{color:#4ade80;border-color:#4ade80}.tg-A{color:#38bdf8;border-color:#38bdf8}.tg-B{color:#fbbf24;border-color:#fbbf24}.tg-M{color:#a5b4fc;border-color:#a5b4fc}.tg-X{color:#f472b6;border-color:#f472b6}.tg-K{color:#fb923c !important;border-color:#fb923c !important}.tg-L{color:#facc15 !important;border-color:#facc15 !important}
   table.ent td{padding:6px 4px;vertical-align:middle}table.ent th{padding:4px}
   .bts{display:flex;flex-wrap:wrap;gap:5px}.bt{display:inline-flex;flex-direction:column;align-items:center;min-width:52px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;font-weight:700;font-size:14px;line-height:1.15}.bt small{font-weight:400;font-size:10px;color:var(--mu)}.bt.bw{border-color:var(--ok);color:var(--ok);background:rgba(74,222,128,.12)}
   tr.entr:active{background:rgba(255,255,255,.05)}
@@ -164,17 +164,17 @@ function taskTable(tasks){
 
 
 const TIER_JP={S:'S',A:'A',B:'B',M:'M',X:'X'};const STATE_JP={new:'未参入',notified:'未参入',bet:'参入',pass:'未参入',closed:'未参入'};   // 2026-10-22(CEO指示): 状態の表示は『参入』『未参入』の2つだけ(参入=WILD画面で予想を記録した)
-function wildTierPerf(t,xp,mp,ep,kp){
+function wildTierPerf(t,xp,mp,ep,kp,lp){
   if(!t||!t.all||!t.all.n)return '';
-  xp=xp||{};mp=mp||{};ep=ep||{};kp=kp||{};const xd={},md={},ed={},kd={};(kp.daily||[]).forEach(d=>{kd[d.date]=d});((ep.edge||{}).daily||[]).forEach(d=>{ed[d.date]=d});(xp.daily||[]).forEach(d=>{xd[d.date]=d});(mp.daily||[]).forEach(d=>{md[d.date]=d});
+  xp=xp||{};mp=mp||{};ep=ep||{};kp=kp||{};lp=lp||{};const xd={},md={},ed={},kd={},ld={};(lp.daily||[]).forEach(d=>{ld[d.date]=d});(kp.daily||[]).forEach(d=>{kd[d.date]=d});((ep.edge||{}).daily||[]).forEach(d=>{ed[d.date]=d});(xp.daily||[]).forEach(d=>{xd[d.date]=d});(mp.daily||[]).forEach(d=>{md[d.date]=d});
   const P=x=>x==null?'—':Math.round(x*100)+'%';
   const cell=x=>x&&x.n?`<b class="${x.roi!=null&&x.roi>=1?'up':'dn'}" style="font-size:13px">${P(x.roi)}</b><div class="mu" style="font-size:11px">${x.hit}/${x.n}</div>`:'<span class="mu">—</span>';
   // 2026-10-21(CEO指示): 並びは X・S・A・B・M、いちばん右に、それぞれの総合計(X・S・A・B・Mを合わせた成績)
   const sumS=(list)=>{let n=0,hit=0,inv=0,pay=0;list.forEach(x=>{if(x&&x.n){n+=x.n;hit+=x.hit||0;inv+=x.inv||0;pay+=x.pay||0}});return n?{n,hit,inv,pay,roi:inv?pay/inv:null}:null;};
   const td=(v,left)=>`<td style="text-align:center;padding:4px 1px${left?';border-left:1px solid var(--line)':''}">${cell(v)}</td>`;
-  const tr=(label,d,bold,x,m,e,k)=>`<tr><td style="${bold?'font-weight:700':''};padding-right:2px">${label}</td>${td(x)}${td(d.S)}${td(d.A)}${td(d.B)}${td(m)}${td(e)}${td(k)}${td(sumS([x,d.S,d.A,d.B,m,e,k]),true)}</tr>`;
-  const dset=[...new Set([...(t.daily||[]).map(d=>d.date),...Object.keys(xd),...Object.keys(md)])].sort().reverse(),tdy={};(t.daily||[]).forEach(d=>{tdy[d.date]=d});
-  const days=dset.map(dt=>tr(esc(dt.slice(5).replace('-','/'))+(t.today&&dt===t.today.date?'<div class="mu" style="font-size:11px">今日</div>':''),tdy[dt]||{},false,xd[dt],md[dt],ed[dt],kd[dt])).join('');
+  const tr=(label,d,bold,x,m,e,k,l)=>`<tr><td style="${bold?'font-weight:700':''};padding-right:2px">${label}</td>${td(x)}${td(d.S)}${td(d.A)}${td(d.B)}${td(m)}${td(e)}${td(k)}${td(l)}${td(sumS([x,d.S,d.A,d.B,m,e,k,l]),true)}</tr>`;
+  const dset=[...new Set([...(t.daily||[]).map(d=>d.date),...Object.keys(xd),...Object.keys(md),...Object.keys(ld)])].sort().reverse(),tdy={};(t.daily||[]).forEach(d=>{tdy[d.date]=d});
+  const days=dset.map(dt=>tr(esc(dt.slice(5).replace('-','/'))+(t.today&&dt===t.today.date?'<div class="mu" style="font-size:11px">今日</div>':''),tdy[dt]||{},false,xd[dt],md[dt],ed[dt],kd[dt],ld[dt])).join('');
   const rc=t.recorded;let rec='';
   if(rc&&rc.all&&rc.all.n){const s2=rc.sameRaces||{};
     rec=`<div class="mu" style="font-size:12px;margin:14px 0 4px"><b>予想の記録(台帳・補助)</b>(10/1以降、結果が出たもの)</div>
@@ -183,8 +183,8 @@ function wildTierPerf(t,xp,mp,ep,kp){
     ${s2.n?`<tr><td>同じレースのAI推奨(仮想)</td><td style="text-align:center">${s2.ai.n}</td><td style="text-align:center">${s2.ai.hit}</td><td style="text-align:center"><b>${P(s2.ai.roi)}</b></td></tr>`:''}</table>
     <div class="note">台帳は、保存していない予想があるため、出した予想の全体ではありません。補助の記録として見てください。</div>`;}
   return `<div style="margin-top:12px"><div class="ct" style="margin-bottom:4px">X・S・A・B・M を全件買っていたら(仮想・基準の成績)</div>
-    <div class="mu" style="font-size:11px;margin-bottom:4px">大きい数字=回収率、小さい数字=的中数/件数。合計=X・S・A・B・M・M(edge)・Kの総合計(KはS/A/Bと、M(edge)はMと同じレースを重ねて数えます)。M・Xは、通知が来たレースだけで数えます(12点・各点100円)。</div>
-    <table class="pf"><tr><th></th><th style="text-align:center">X</th><th style="text-align:center">S</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">M</th><th style="text-align:center;line-height:1.1">M<br><small style="font-size:9px">edge</small></th><th style="text-align:center">K</th><th style="text-align:center;border-left:1px solid var(--line)">合計</th></tr>${tr('全日',t,true,xp.all,mp.all,(ep.edge||{}).all,kp.all)}${days}</table>
+    <div class="mu" style="font-size:11px;margin-bottom:4px">大きい数字=回収率、小さい数字=的中数/件数。合計=X・S・A・B・M・M(edge)・K・Lの総合計(KはS/A/Bと、M(edge)はMと、LはほかのどれとでもLの12点で重ねて数えます)。M・Xは、通知が来たレースだけで数えます(12点・各点100円)。</div>
+    <table class="pf"><tr><th></th><th style="text-align:center">X</th><th style="text-align:center">S</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">M</th><th style="text-align:center;line-height:1.1">M<br><small style="font-size:9px">edge</small></th><th style="text-align:center">K</th><th style="text-align:center">L</th><th style="text-align:center;border-left:1px solid var(--line)">合計</th></tr>${tr('全日',t,true,xp.all,mp.all,(ep.edge||{}).all,kp.all,lp.all)}${days}</table>
     <div class="note">基準: S・A・Bが付いたレース<b>全件</b>を、AIおすすめで買ったと<b>仮定</b>した成績です(10/20まではAIおすすめの12〜13点・合計約3,000円の平買い、<b>10/21以降は全点100円</b>〔12点=1,200円〕。回収率は払戻合計÷投資合計なので、混ざっても計算できます)。実際に買ったものではなく、選び方に左右されません。結果が出たレースだけ数えています${t.today&&t.today.pending?`(今日は結果待ち ${t.today.pending}件)`:''}。10/1以降(買い目が13点になってから)の${t.days}日分です。${(t.S&&t.S.n<30)?'Sは件数が少なく(30件未満)、まだ傾向とは言えません。':''}</div>${rec}</div>`;
 }
 // 通知のまとめ(2026-10-21、CEO指示: S・A・B・M・Xの通知の数を1か所で見たい)
@@ -234,12 +234,13 @@ function renderWildSummary(w){
     ['└ M(edge)',w.mEdgeNotified||0,'約4',tdr(r=>r.tier==='M'&&r.edge),((w.mEdgePerf||{}).edge||{}).all,true],
     ['X',w.xNotified||0,'約3',td(t=>t==='X'),(w.xPerf||{}).all],
     ['K(確信度0.40以上)',w.kNotified||0,'約4〜5',tdr(r=>r.tier==='K'),((w.kPerf||{}).all)],
+    ['L(50倍以上の12点)',w.lNotified||0,'約15',tdr(r=>r.tier==='L'),((w.lPerf||{}).all)],
   ];
   const tot=rows.filter(r=>!r[5]).reduce((a,r)=>a+r[1],0);
   const tr=r=>{const t=r[3]||{},a=r[4]||{};return `<tr><td><b>${r[0]}</b></td><td style="text-align:center"><b>${r[1]}</b>本</td><td style="text-align:center" class="mu">${r[2]}</td><td style="text-align:center">${t.n!=null?(t.hit||0)+'/'+t.n:'—'}</td><td style="text-align:center">${a.n?(a.n<30?`<span class="mu">${pct(a.roi)}</span>`:pct(a.roi))+`<div class="mu" style="font-size:11px">n=${a.n}${a.n<30?'(参考外)':''}</div>`:'—'}</td></tr>`;};
   return `<div class="card"><div class="ct">今日の通知(WILD)</div>
     <table><tr><th></th><th style="text-align:center">今日</th><th style="text-align:center">1日の目安</th><th style="text-align:center">的中/結果</th><th style="text-align:center">累計回収</th></tr>${rows.map(tr).join('')}
-    <tr><td><b>合計</b></td><td style="text-align:center"><b>${tot}</b>本</td><td style="text-align:center" class="mu">約30</td><td></td><td></td></tr></table>
+    <tr><td><b>合計</b></td><td style="text-align:center"><b>${tot}</b>本</td><td style="text-align:center" class="mu">約45</td><td></td><td></td></tr></table>
     <details class="nd"><summary>見方・注意</summary><div class="note">的中/結果=今日、通知が来たレースのうち、結果が出たものの的中数。累計回収=仮想(12点・各点100円〔S・A・Bの10/20までは約3,000円〕で買ったと仮定。S・A・Bは10/1以降の該当全件、M・Xは通知が来たものだけ)。件数が少ない間は、偶然で大きく動きます。</div></details></div>`;
 }
 function renderMEdge(w){
@@ -265,11 +266,11 @@ function renderM(w){
 function renderAlloc(w){
   const ap=w&&w.allocPerf; if(!ap||!ap.tiers)return '';
   const pc=v=>v==null?'—':(v*100).toFixed(1)+'%', yen=v=>(v<0?'-':'+')+Math.abs(Math.round(v)).toLocaleString()+'円', sg=v=>(v>=0?'+':'')+(v*100).toFixed(1);
-  const names={'K':'K','M(edge)':'M(edge)','M':'M','S':'S','A':'A','B':'B','X':'X'};
+  const names={'K':'K','M(edge)':'M(edge)','M':'M','S':'S','A':'A','B':'B','X':'X','L':'L'};
   const line=(label,k,sub)=>{const x=ap.tiers[k]; if(!x||!x.n)return '';
     return `<tr><td style="padding:9px 3px"><b>${label}</b><div class="mu" style="font-size:11px">${x.n}レース${x.n<30?'・参考外':''}</div></td><td style="text-align:center;font-size:16px"><b>${pc(x.flat.roi)}</b></td><td style="text-align:center;font-size:16px"><b>${pc(x.alloc.roi)}</b></td><td style="text-align:center"><b class="${x.diffRoi>=0.005?'up':x.diffRoi<=-0.005?'dn':'mu'}">${sg(x.diffRoi)}</b></td></tr>`;};
   const tiers=line('K+M(edge)','参入対象')+Object.keys(names).map(k=>line(names[k],k)).join('')+line('全レース','全カード');
-  const detail=['参入対象','K','M(edge)','M','S','A','B','X','全カード'].map(k=>{const x=ap.tiers[k]; if(!x||!x.n)return ''; return `<tr><td>${k==='参入対象'?'K+M(edge)':k}</td><td style="text-align:right">${yen(x.flat.net)}</td><td style="text-align:right">${yen(x.alloc.net)}</td><td style="text-align:center">${x.flat.gami}→${x.alloc.gami}</td></tr>`}).join('');
+  const detail=['参入対象','K','M(edge)','M','S','A','B','X','L','全カード'].map(k=>{const x=ap.tiers[k]; if(!x||!x.n)return ''; return `<tr><td>${k==='参入対象'?'K+M(edge)':k}</td><td style="text-align:right">${yen(x.flat.net)}</td><td style="text-align:right">${yen(x.alloc.net)}</td><td style="text-align:center">${x.flat.gami}→${x.alloc.gami}</td></tr>`}).join('');
   return `<div class="card"><div class="ct">目安ごとの 平買い(1点100円) と 配分(約5000円)・仮想</div>
     <div class="mu" style="font-size:12px;margin:4px 0 2px">目安ごとの回収率(いまのルールを${esc((ap.from||'').slice(5).replace('-','/'))}から全レースに当てはめた結果)</div>
     <table><tr><th></th><th style="text-align:center">平買い</th><th style="text-align:center">配分</th><th style="text-align:center">差(pt)</th></tr>${tiers}</table>
@@ -353,7 +354,7 @@ function renderWild(w){
     ${row('裏方(カード作成・結果取得)',`<span class="${w.inHours&&!ok?'dn':'up'}">${esc(alive)}</span>${w.indexAt?`<span class="mu">(最終 ${esc(fmt(w.indexAt))})</span>`:''}`)}
     ${row('結果の取得',`確定 ${(w.results||{}).confirmed||0}件${(w.results||{}).manual?`(うち手入力 ${w.results.manual}件)`:''}`)}`;
   const headH=h+'</div>'; h='<div class="card"><div class="ct">TODAY 目安が出たレース</div>';
-  const perfH=wildTierPerf(w.tierPerf,w.xPerf,w.mPerf,w.mEdgePerf,w.kPerf);
+  const perfH=wildTierPerf(w.tierPerf,w.xPerf,w.mPerf,w.mEdgePerf,w.kPerf,w.lPerf);
   h+=renderRaceCards(w);
   h+='</div>';
   return {head:headH,perf:perfH?'<div class="card"><div class="ct">仮想の成績 全件を買っていたら</div>'+perfH+'</div>':'',table:h};

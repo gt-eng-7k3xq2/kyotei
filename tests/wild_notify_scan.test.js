@@ -77,6 +77,37 @@ t('通知X: xが立っていない・締切3分前を切った場合は送らな
   const nf = W.readJson(W.notifiedFile(date), {}); for (let i = 0; i < 12; i++) nf['X_dummy_' + i] = { at: 'x' }; W.writeJsonAtomic(W.notifiedFile(date), nf);
   putCardX(samples[2], jstHHMM(9), true); scan(); assert.equal(sent().filter(x => x.title.includes('【WILD X】')).length, n0 + 1, '1日の上限は無い: 通知済みが12本あっても、条件に当てはまれば送る');
 });
+// ---- L(2026-12-01): 12点のP合計>=0.155のレースを【WILD L】で通知する。ほかの通知(S・A・B・K・M・X)とは独立で、漏れなく出す(1日の上限は無し、締切3分前を切ったら送らない) ----
+function putCardL(sm, deadline, isL, p12, extra) {
+  const card = JSON.parse(JSON.stringify(sm.card)); card.entry = Object.assign({}, { tier: 'none', rank: null, x: false }, extra || {}); card.raceDate = date;
+  card.aiPick = Object.assign({}, card.aiPick, { L: { isL, p12, gosei: 4.2, lines: Array.from({ length: 12 }, (_, i) => ({ combo: '2-3-' + (4 + (i % 3)) + '', odds: 60 + i, pct: 1.5, r: 1.2 })) } });
+  W.writeJsonAtomic(W.cardFile(date, sm.venue, sm.race), { ok: true, rawTs: 9e15, venue: sm.venue, race: sm.race, deadline, card });
+}
+const nL = () => sent().filter(x => x.title.includes('【WILD L】')).length;
+t('通知L: 基準以上のレースを【WILD L】で1回だけ通知する(音あり・合成と確率合計つき)', () => {
+  const before = sent().length; putCardL(samples[1], jstHHMM(9), true, 0.18);
+  const r = scan(); assert.equal(r.status, 0, r.stderr);
+  const ls = sent().filter(x => x.title.includes('【WILD L】')); assert.equal(ls.length, 1, JSON.stringify(sent().map(x => x.title)));
+  assert.ok(ls[0].title.includes(samples[1].venue + samples[1].race + 'R') && ls[0].priority === 4 && ls[0].body.includes('合成4.2倍') && ls[0].body.includes('18%'), ls[0].body);
+  assert.equal(sent().length, before + 1, 'L以外の通知を増減させない');
+  scan(); assert.equal(nL(), 1, '2回目は再送しない');
+  assert.ok(W.readJson(W.notifiedFile(date), {})['L_' + samples[1].venue + '_' + samples[1].race], '通知済みの記録(L_キー)');
+});
+t('通知L: 基準未満・締切3分前を切った場合は送らない。送信に失敗したら記録せず次の回で再送する', () => {
+  const n0 = nL();
+  putCardL(samples[2], jstHHMM(9), true, 0.154); scan(); assert.equal(nL(), n0, '基準未満は送らない');
+  putCardL(samples[2], jstHHMM(9), false, 0.3); scan(); assert.equal(nL(), n0, 'isLでなければ送らない');
+  putCardL(samples[2], jstHHMM(2), true, 0.2); scan(); assert.equal(nL(), n0, '締切3分前を切ったら送らない');
+  putCardL(samples[2], jstHHMM(9), true, 0.2); fs.writeFileSync(failFlag, '1'); scan(); assert.equal(nL(), n0, '送信失敗中は送れない');
+  assert.ok(!W.readJson(W.notifiedFile(date), {})['L_' + samples[2].venue + '_' + samples[2].race], '失敗したら記録しない');
+  fs.unlinkSync(failFlag); scan(); assert.equal(nL(), n0 + 1, '回復後の次の回で送る(漏れない)');
+});
+t('通知L: S・A・B・Xなど他の目安と重なっても、それぞれ別に通知する(LがほかをL優先で消さない)', () => {
+  const sBefore = sent().filter(x => x.title.includes('【WILD S】')).length, xBefore = sent().filter(x => x.title.includes('【WILD X】')).length, n0 = nL();
+  putCardL(samples[3], jstHHMM(9), true, 0.2, { tier: 'strong', rank: 'S' }); scan();   // 津6R: まだS・Lとも通知していないレース
+  assert.equal(nL(), n0 + 1); assert.equal(sent().filter(x => x.title.includes('【WILD S】')).length, sBefore + 1, 'S通知も出る');
+  assert.equal(sent().filter(x => x.title.includes('【WILD X】')).length, xBefore);
+});
 t('本番の logs/wild には書き込んでいない', () => { assert.ok(W.WILD_DIR.startsWith(tmp)); });
 
 fs.rmSync(tmp, { recursive: true, force: true });
