@@ -183,7 +183,7 @@ function wildTierPerf(t,xp,mp,ep,kp,lp){
     ${s2.n?`<tr><td>同じレースのAI推奨(仮想)</td><td style="text-align:center">${s2.ai.n}</td><td style="text-align:center">${s2.ai.hit}</td><td style="text-align:center"><b>${P(s2.ai.roi)}</b></td></tr>`:''}</table>
     <div class="note">台帳は、保存していない予想があるため、出した予想の全体ではありません。補助の記録として見てください。</div>`;}
   return `<div style="margin-top:12px"><div class="ct" style="margin-bottom:4px">X・S・A・B・M を全件買っていたら(仮想・基準の成績)</div>
-    <div class="mu" style="font-size:11px;margin-bottom:4px">大きい数字=回収率、小さい数字=的中数/件数。合計=X・S・A・B・M・M(edge)・K・Lの総合計(KはS/A/Bと、M(edge)はMと、LはほかのどれとでもLの12点で重ねて数えます)。M・Xは、通知が来たレースだけで数えます(12点・各点100円)。</div>
+    <div class="mu" style="font-size:11px;margin-bottom:4px">大きい数字=回収率、小さい数字=的中数/件数。合計=X・S・A・B・M・K・Lの総合計(KはS/A/Bと、LはほかのどれとでもLの12点で重ねて数えます)。M・Xは、通知が来たレースだけで数えます(12点・各点100円)。</div>
     <table class="pf"><tr><th></th><th style="text-align:center">X</th><th style="text-align:center">S</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">M</th><th style="text-align:center;line-height:1.1">M<br><small style="font-size:9px">edge</small></th><th style="text-align:center">K</th><th style="text-align:center">L</th><th style="text-align:center;border-left:1px solid var(--line)">合計</th></tr>${tr('全日',t,true,xp.all,mp.all,(ep.edge||{}).all,kp.all,lp.all)}${days}</table>
     <div class="note">基準: S・A・Bが付いたレース<b>全件</b>を、AIおすすめで買ったと<b>仮定</b>した成績です(10/20まではAIおすすめの12〜13点・合計約3,000円の平買い、<b>10/21以降は全点100円</b>〔12点=1,200円〕。回収率は払戻合計÷投資合計なので、混ざっても計算できます)。実際に買ったものではなく、選び方に左右されません。結果が出たレースだけ数えています${t.today&&t.today.pending?`(今日は結果待ち ${t.today.pending}件)`:''}。10/1以降(買い目が13点になってから)の${t.days}日分です。${(t.S&&t.S.n<30)?'Sは件数が少なく(30件未満)、まだ傾向とは言えません。':''}</div>${rec}</div>`;
 }
@@ -205,7 +205,7 @@ function renderMine(w,mode){
   const t0=w.date,d7=new Date(new Date(t0+'T00:00:00Z').getTime()-6*86400000).toISOString().slice(0,10),pm={'今日':allocDay(w,t0),'直近7日':allocPeriod(w,d=>d.date>=d7&&d.date<=t0),'全期間':allocPeriod(w,()=>true)};
   const box=(t,x)=>x&&x.n?`<div class="st"><div class="sl" style="margin:0 0 2px;font-weight:700">${t}</div><div class="sv ${cls(x.roi)}">${P(x.roi)}</div><div class="sl">${x.hit}/${x.n} 的中</div><div class="sl ${x.net>=0?'up':'dn'}" style="font-weight:700">${Y(x.net)}</div>${allocMini2(pm[t])}</div>`:`<div class="st"><div class="sl" style="margin:0 0 2px;font-weight:700">${t}</div><div class="sv mu">—</div><div class="sl">参入なし</div></div>`;
   const a=m.all, small=a.n<30?'<span class="mu">(少ないので参考外)</span>':'';
-  const tiers=['S','A','B','M(edge)','M','X','目安外'].filter(k=>m.byTier&&m.byTier[k]&&m.byTier[k].n).map(k=>{const x=m.byTier[k];return `<tr><td><b>${k}</b></td><td style="text-align:center">${x.n}</td><td style="text-align:center">${x.hit} (${P(x.hitRate)})</td><td style="text-align:center"><b class="${cls(x.roi)}">${P(x.roi)}</b>${x.n<30?'<span class="mu" style="font-size:11px"> 参考外</span>':''}</td><td style="text-align:right">${Y(x.net)}</td></tr>`}).join('');
+  const tiers=['S','A','B','M','X','目安外'].filter(k=>m.byTier&&m.byTier[k]&&m.byTier[k].n).map(k=>{const x=m.byTier[k];return `<tr><td><b>${k}</b></td><td style="text-align:center">${x.n}</td><td style="text-align:center">${x.hit} (${P(x.hitRate)})</td><td style="text-align:center"><b class="${cls(x.roi)}">${P(x.roi)}</b>${x.n<30?'<span class="mu" style="font-size:11px"> 参考外</span>':''}</td><td style="text-align:right">${Y(x.net)}</td></tr>`}).join('');
   const ovl=['K','L'].filter(k=>m.byOverlap&&m.byOverlap[k]&&m.byOverlap[k].n).map(k=>{const x=m.byOverlap[k];return `<tr><td><b>${k}</b><span class="mu" style="font-size:11px"> 重複</span></td><td style="text-align:center">${x.n}</td><td style="text-align:center">${x.hit} (${P(x.hitRate)})</td><td style="text-align:center"><b class="${cls(x.roi)}">${P(x.roi)}</b>${x.n<30?'<span class="mu" style="font-size:11px"> 参考外</span>':''}</td><td style="text-align:right">${Y(x.net)}</td></tr>`}).join('');
   const brk=(t,list,order)=>{ if(!list||!list.length)return ''; if(order)list=order.map(k=>list.find(x=>x.k===k)).filter(Boolean); return `<details class="bk"><summary>${t}</summary><table><tr><th></th><th style="text-align:center">参入</th><th style="text-align:center">的中率</th><th style="text-align:center">回収率</th><th style="text-align:right">損益</th></tr>${list.map(x=>`<tr><td>${esc(x.k)}</td><td style="text-align:center">${x.n}</td><td style="text-align:center">${P(x.hitRate)}</td><td style="text-align:center"><b class="${cls(x.roi)}">${P(x.roi)}</b>${x.n<30?'<span class="mu" style="font-size:11px"> 参考外</span>':''}</td><td style="text-align:right">${Y(x.net)}</td></tr>`).join('')}</table></details>`; };
   const spark=cum=>{ if(!cum||cum.length<2)return ''; const v=cum.map(c=>c.cum), mn=Math.min(0,...v), mx=Math.max(0,...v), W=300, H=60, X=i=>i*(W/(v.length-1)), Yp=y=>H-(y-mn)/((mx-mn)||1)*H; const pts=v.map((y,i)=>X(i).toFixed(1)+','+Yp(y).toFixed(1)).join(' '); return `<div class="mu" style="font-size:12px;margin:10px 0 2px">累計損益の推移(${esc(cum[0].date.slice(5))}〜、いま ${Y(v[v.length-1])})</div><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${Yp(0).toFixed(1)}" y2="${Yp(0).toFixed(1)}" stroke="#1f3a5c" stroke-dasharray="3"/><polyline fill="none" stroke="#3ee0ff" stroke-width="1.6" points="${pts}"/></svg>`; };
@@ -232,7 +232,6 @@ function renderWildSummary(w){
   const rows=[
     ['S・A・B',w.notifiedCount||0,'約13',td(t=>t==='S'||t==='A'||t==='B'),(w.tierPerf||{}).all],
     ['M',w.mNotified||0,'約14',td(t=>t==='M'),(w.mPerf||{}).all],
-    ['└ M(edge)',w.mEdgeNotified||0,'約4',tdr(r=>r.tier==='M'&&r.edge),((w.mEdgePerf||{}).edge||{}).all,true],
     ['X',w.xNotified||0,'約3',td(t=>t==='X'),(w.xPerf||{}).all],
     ['K(確信度0.40以上)',w.kNotified||0,'約4〜5',tdr(r=>r.tier==='K'),((w.kPerf||{}).all)],
     ['L(50倍以上の12点)',w.lNotified||0,'約15',tdr(r=>r.tier==='L'),((w.lPerf||{}).all)],
@@ -244,34 +243,24 @@ function renderWildSummary(w){
     <tr><td><b>合計</b></td><td style="text-align:center"><b>${tot}</b>本</td><td style="text-align:center" class="mu">約45</td><td></td><td></td></tr></table>
     <details class="nd"><summary>見方・注意</summary><div class="note">的中/結果=今日、通知が来たレースのうち、結果が出たものの的中数。累計回収=仮想(12点・各点100円〔S・A・Bの10/20までは約3,000円〕で買ったと仮定。S・A・Bは10/1以降の該当全件、M・Xは通知が来たものだけ)。件数が少ない間は、偶然で大きく動きます。</div></details></div>`;
 }
-function renderMEdge(w){
-  const ep=w&&w.mEdgePerf; if(!ep)return '';
-  const pct1=v=>v==null?'—':(v*100).toFixed(1)+'%';
-  const blk=(label,p)=>{const a=(p&&p.all)||{};return `<tr><td><b>${label}</b></td><td style="text-align:center">${a.n||0}</td><td style="text-align:center">${a.n?pct1(a.hitRate):'—'}</td><td style="text-align:center">${a.avgHitMult!=null?Math.round(a.avgHitMult)+'倍':'—'}</td><td style="text-align:center">${a.n?(a.n<30?`<span class="mu">${pct1(a.roi)}</span>`:pct1(a.roi)):'—'}</td></tr>`};
-  const et=(ep.edge&&ep.edge.today)||{};
-  return `<div style="margin-top:12px"><div class="ct" style="margin-bottom:4px">M(edge)(エンジンの12点確率が、市場の見立ての1.25倍以上のM)</div>
-    <div class="g3">${stat((w.mEdgeNotified||0)+'本','今日の通知(目安約4本)')}${stat(w.mEdgeCardsToday==null?'—':w.mEdgeCardsToday,'今日の該当レース')}${stat(et.n!=null?(et.hit||0)+'/'+et.n:'—','今日の的中(結果確定分)')}</div>
-    <table style="margin-top:8px"><tr><th></th><th style="text-align:center">件数</th><th style="text-align:center">的中率</th><th style="text-align:center">平均的中配当</th><th style="text-align:center">回収率</th></tr>${blk('M(edge)',ep.edge)}${blk('それ以外のM',ep.rest)}${blk('M全体',ep.all)}</table>
-    <details class="nd"><summary>見方・注意</summary><div class="note">${esc(ep.from||'2026-11-13')}以降の前向きの記録です(通知が来たレースだけ。12点・各点100円で買ったと<b>仮定</b>した仮想成績)。edge=判定に使う12点について、エンジンの確率計÷市場の確率計(通知時点のオッズ)。1.25以上をM(edge)としています。過去の検証(2期間)では回収が約99%でしたが、区間は0をまたぎ確実ではありません。30件未満は参考外です。回収率100%超を謳うものではありません。</div></details></div>`;
-}
 function renderM(w){
   w=w||{};const mp=w.mPerf||{},ma=mp.all||{},mt=mp.today||{};
   const pct1=v=>v==null?'—':(v*100).toFixed(1)+'%';
   return `<div class="card"><div class="ct">M(WILDエンジン・荒れ想定)</div>
     <div class="g3">${stat((w.mNotified||0)+'本','今日の通知(目安約14本)')}${stat(w.mCardsToday==null?'—':w.mCardsToday,'今日の該当レース')}${stat(mt.n!=null?(mt.hit||0)+'/'+mt.n:'—','今日の的中(結果確定分)')}</div>
     <div class="g3" style="margin-top:8px">${stat(ma.n||0,'該当(結果確定の累計)')}${stat(ma.n?pct1(ma.hitRate):'—','的中率')}${stat(ma.avgHitMult!=null?Math.round(ma.avgHitMult)+'倍':'—','平均的中配当')}</div>
-    ${row('仮想の回収率(確定分)',ma.n?`${pct1(ma.roi)}<span class="mu">(n=${ma.n}${ma.n<30?'、少ないので参考外':''})</span>`:'—')}${renderMEdge(w)}
+    ${row('仮想の回収率(確定分)',ma.n?`${pct1(ma.roi)}<span class="mu">(n=${ma.n}${ma.n<30?'、少ないので参考外':''})</span>`:'—')}
     <details class="nd"><summary>見方・注意</summary><div class="note">条件: 荒れ40%超・12点の合成3.5〜6倍・12点の確率合計15%以上(S・A・Bとは別枠、ntfyの【M】)。12点・各点100円で買ったと<b>仮定</b>した、${esc(mp.from||'2026-10-21')}以降の${mp.days||0}日分の成績です。目安は、的中約2割・当たれば約40倍台・回収約8割(参考値、100%には届いていません)。件数が少ない間は、偶然で大きく動きます。</div></details></div>`;
 }
 // 2026-11-25(CEO指示「しばらく仮想で運用するが、過去分遡って平買い回収と配分回収を並べて掲示して」→「死ぬほど見にくい」で作り直し): 1レース5000円の平買いと配分の仮想成績
 function renderAlloc(w){
   const ap=w&&w.allocPerf; if(!ap||!ap.tiers)return '';
   const pc=v=>v==null?'—':(v*100).toFixed(1)+'%', yen=v=>(v<0?'-':'+')+Math.abs(Math.round(v)).toLocaleString()+'円', sg=v=>(v>=0?'+':'')+(v*100).toFixed(1);
-  const names={'K':'K','M(edge)':'M(edge)','M':'M','S':'S','A':'A','B':'B','X':'X','L':'L'};
+  const names={'K':'K','M':'M','S':'S','A':'A','B':'B','X':'X','L':'L'};
   const line=(label,k,sub)=>{const x=ap.tiers[k]; if(!x||!x.n)return '';
     return `<tr><td style="padding:9px 3px"><b>${label}</b><div class="mu" style="font-size:11px">${x.n}レース${x.n<30?'・参考外':''}</div></td><td style="text-align:center;font-size:16px"><b>${pc(x.flat.roi)}</b></td><td style="text-align:center;font-size:16px"><b>${pc(x.alloc.roi)}</b></td><td style="text-align:center"><b class="${x.diffRoi>=0.005?'up':x.diffRoi<=-0.005?'dn':'mu'}">${sg(x.diffRoi)}</b></td></tr>`;};
-  const tiers=line('K+M(edge)','参入対象')+Object.keys(names).map(k=>line(names[k],k)).join('')+line('全レース','全カード');
-  const detail=['参入対象','K','M(edge)','M','S','A','B','X','L','全カード'].map(k=>{const x=ap.tiers[k]; if(!x||!x.n)return ''; return `<tr><td>${k==='参入対象'?'K+M(edge)':k}</td><td style="text-align:right">${yen(x.flat.net)}</td><td style="text-align:right">${yen(x.alloc.net)}</td><td style="text-align:center">${x.flat.gami}→${x.alloc.gami}</td></tr>`}).join('');
+  const tiers=Object.keys(names).map(k=>line(names[k],k)).join('')+line('全レース','全カード');
+  const detail=['K','M','S','A','B','X','L','全カード'].map(k=>{const x=ap.tiers[k]; if(!x||!x.n)return ''; return `<tr><td>${k}</td><td style="text-align:right">${yen(x.flat.net)}</td><td style="text-align:right">${yen(x.alloc.net)}</td><td style="text-align:center">${x.flat.gami}→${x.alloc.gami}</td></tr>`}).join('');
   return `<div class="card"><div class="ct">目安ごとの 平買い(1点100円) と 配分(約5000円)・仮想</div>
     <div class="mu" style="font-size:12px;margin:4px 0 2px">目安ごとの回収率(いまのルールを${esc((ap.from||'').slice(5).replace('-','/'))}から全レースに当てはめた結果)</div>
     <table><tr><th></th><th style="text-align:center">平買い</th><th style="text-align:center">配分</th><th style="text-align:center">差(pt)</th></tr>${tiers}</table>
@@ -279,8 +268,8 @@ function renderAlloc(w){
     <details class="nd"><summary>見方・注意</summary><div class="note">実際に買った記録ではなく、<b>仮定</b>した成績です。買い目は同じ12点(Xは80倍以上の12点)で、<b>金額だけ</b>が違います。<br>
     俺が参入したレースの平買い・配分(今日・成績・日別・各レースのカード)は、<b>俺が記録した買い目</b>を、平買い(1点100円)・配分(約5000円)で買ったと仮定した成績です。11月以降は全点100円で記録しているので、平買い=実際の成績です。<br><b>平買い</b>: 12点を1点100円ずつ(1レース1,200円。いまの運用と同じ)。<br>
     <b>配分</b>: 当たれば5000円以上になる最小額を各点に置き、残りを「エンジン確率×オッズ」の2乗に比例して振る。<br>
-    <b>K</b>=確信度0.40以上。<b>K+M(edge)</b>=KまたはM(edge)(重複なし)。通知が来なかったレースも含みます。結果が出ていない${ap.pending||0}件と、12点が作れなかったレースは数えません。30件未満は参考外。<br>
-    研究では全レースで配分が約4〜5pt上でしたが、K+M(edge)では差がほぼありません。前向きに確認中です。回収率100%超を謳うものではありません。</div></details></div>`;
+    <b>K</b>=確信度0.40以上。通知が来なかったレースも含みます。結果が出ていない${ap.pending||0}件と、12点が作れなかったレースは数えません。30件未満は参考外。<br>
+    研究では全レースで配分が約4〜5pt上でした。前向きに確認中です。回収率100%超を謳うものではありません。</div></details></div>`;
 }
 function renderPeakX(p,w){
   w=w||{};const xp=w.xPerf||{},xa=xp.all||{},xt=xp.today||{};
