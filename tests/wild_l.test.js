@@ -41,6 +41,10 @@ t('画面: Lだけのカードは既定でlmode(S/A/B・Xのカードは既定�
   const d = card(0.2, true); d.entry = { rank: 'B' }; d.combos = {}; assert.strictEqual(SC.lDefault(d), false);
   const e = card(0.2, true); e.entry = { x: true }; e.combos = {}; assert.strictEqual(SC.lDefault(e), false);
 });
+t('画面: 一覧の取得(listRaces)がl・lP12・lGoseiを落とさない(2026-12-01に落として、Lのレースが画面に出なかった)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'garon_wild.html'), 'utf8'), tpl = fs.readFileSync(path.join(ROOT, 'scripts', 'wild', 'wild_template.html'), 'utf8');
+  for (const h of [html, tpl]) assert(h.includes('l: !!x.l, lP12: x.lP12 == null ? null : x.lP12, lGosei: x.lGosei == null ? null : x.lGosei'), 'listRaces に l が無い');
+});
 // 実際のPython(l_model.py)でカード作成: 保存済みのライブ入力で、50〜300倍の12点が作られること
 const { applyL } = require(path.join(ROOT, 'scripts', 'lib', 'l_apply.js'));
 const inp = path.join(ROOT, 'research', 'L_forward_20261130', 'inputs_0919.jsonl');
@@ -49,7 +53,7 @@ if (fs.existsSync(inp)) {
   const CK = []; for (let x = 1; x <= 6; x++) for (let y = 1; y <= 6; y++) for (let z = 1; z <= 6; z++) if (x !== y && y !== z && x !== z) CK.push(`${x}-${y}-${z}`);
   const mk = () => { const combos = {}; CK.forEach((k, i) => { combos[k] = { odds: e.odds[i], enginePct: 1 }; }); return { ok: true, card: { raceDate: e.input.raceDate, combos, aiPick: {} } }; };
   t('カード作成: 実際のl_model.pyで12点(50〜300倍)・p12・isLが付く', () => {
-    const res = mk(); const r = applyL(res, { engineInput: e.input }, { from: '2000-01-01' }); assert.strictEqual(r.applied, true, JSON.stringify(r));
+    const ei = Object.assign({}, e.input, { raceDate: '2999-01-01' }); const res = mk(); res.card.raceDate = '2999-01-01'; const r = applyL(res, { engineInput: ei }, { from: '2000-01-01' }); assert.strictEqual(r.applied, true, JSON.stringify(r));
     const L = res.card.aiPick.L; assert.strictEqual(L.lines.length, 12); assert(L.lines.every(l => l.odds >= 50 && l.odds < 300)); assert(L.p12 > 0.05 && L.p12 < 0.6, String(L.p12));
     assert.strictEqual(L.isL, L.p12 >= 0.155); const ps = L.lines.map(l => l.pct * l.r); for (let i = 1; i < ps.length; i++) assert(ps[i - 1] >= ps[i] - 0.02, '確率×妙味の順');
     assert(Math.abs(L.p12 * 100 - L.lines.reduce((s, l) => s + l.pct, 0)) < 0.2);
