@@ -39,7 +39,7 @@ t('事実なし: 文が嘘になるレースでは使わない(1番人気の艇�
   const c4 = buildLComment({ boats, combos: mkCombos(6), overview: { upset: 0.3 } }, mkL(BASE), 'x'); assert(/人気の❻姓6名6は嫌いたい|上位人気は軽視/.test(c4.text), c4.text);   // 1番人気が❶姓1名1以外のときは、その艇を書く
 });
 t('軸が1号艇・1号艇が頭にもある・6艇そろわない・軸なし・12点に満たない', () => {
-  const b = buildLComment({ boats: mkBoats({ 1: { motT2: 80 } }) }, mkL(['1-3-2', '1-4-3', '1-5-6', '3-5-2', '3-4-6', '4-5-6', '4-2-3', '2-3-4', '2-4-5', '5-2-3', '3-6-1', '4-3-2'], { lane: 1, pop: 1 }), 'k'); assert(/^❶姓1名1は狙い目。モーター1位、ST1位。$/.test(b.lines[0]) && b.lines[1] === '❶姓1名1頭を中心に、2・3着は人気薄を拾う。', JSON.stringify(b.lines));
+  const b = buildLComment({ boats: mkBoats({ 1: { motT2: 80 } }) }, mkL(['1-3-2', '1-4-3', '1-5-6', '3-5-2', '3-4-6', '4-5-6', '4-2-3', '2-3-4', '2-4-5', '5-2-3', '3-6-1', '4-3-2'], { lane: 1, pop: 1 }), 'k'); assert(/^❶姓1名1は狙い目。モーター1位、ST1位。$/.test(b.lines[0]) && b.lines[1] === '頭は❶姓1名1中心。2・3着は人気薄を拾う。', JSON.stringify(b.lines));
   const a = buildLComment({ boats: mkBoats({ 5: { motT2: 60 }, 3: { motT2: 70 } }) }, mkL(BASE.slice(0, 11).concat(['1-5-6'])), 'k'); assert(/^頭は❺姓5名5中心、/.test(a.lines[1]) && /まで。$/.test(a.lines[1]) && !a.lines[1].includes('押さえ'), a.lines[1]);
   assert.strictEqual(buildLComment({ boats: mkBoats() }, { lines: BASE.slice(0, 3).map(c => ({ combo: c })), axis: { lane: 5 } }, 'k'), null); assert.strictEqual(buildLComment({ boats: mkBoats() }, { lines: mkL(BASE).lines }, 'k'), null);
   const n = buildLComment({ boats: mkBoats({ 5: { motT2: null, exhibit: null, avgSt: null } }) }, mkL(BASE), 'k'); assert(n.tpl.startsWith('fallback'), '順位が6艇そろわない項目は事実に使わない');

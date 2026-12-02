@@ -1,0 +1,32 @@
+'use strict';
+// 結果補完(scripts/backfill_wild_results_from_payouts.js、2026-12-02)の試験。一時フォルダだけに書く。node tests/wild_results_backfill.test.js
+const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-')), wild = path.join(tmp, 'wild'), pay = path.join(tmp, 'pay');
+fs.mkdirSync(wild, { recursive: true }); fs.mkdirSync(pay, { recursive: true });
+const env = Object.assign({}, process.env, { GARON_WILD_DIR: wild, GARON_OFFICIAL_PAYOUTS_DIR: pay });
+let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS ' + m); } else { fail++; console.log('FAIL ' + m); } };
+const D = '2026-11-20', T = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const J = (f, o) => fs.writeFileSync(f, JSON.stringify(o));
+for (const d of [D, T]) J(path.join(wild, `index_${d}.json`), { date: d, races: [{ venue: '桐生', race: 1, deadline: '10:00' }, { venue: '戸田', race: 2, deadline: '10:30' }, { venue: '津', race: 3, deadline: '11:00' }, { venue: '住之江', race: 4, deadline: '11:30' }] });
+J(path.join(wild, `results_${D}.json`), { 桐生_1: { kind: 'confirmed', chakuju: '1-2-3', payout: '¥1,000' } });
+J(path.join(pay, `${D}.json`), { 桐生_1: { chakuju: '9-9-9', payout: '¥9' }, 戸田_2: { chakuju: '2-1-3', payout: '¥2,500', popularity: 7 }, 津_3: { chakuju: '4-5-6', payout: '¥12,340', popularity: 40 } });   // 住之江_4 は払戻なし
+J(path.join(pay, `${T}.json`), { 桐生_1: { chakuju: '1-2-3', payout: '¥500' } });
+const h = (f) => crypto.createHash('md5').update(fs.readFileSync(f)).digest('hex'), ef = path.join(wild, `results_${D}.json`), before = h(ef);
+const run = () => spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'backfill_wild_results_from_payouts.js')], { env, encoding: 'utf8' });
+const r1 = run(), bf = JSON.parse(fs.readFileSync(path.join(wild, `results_backfill_${D}.json`), 'utf8'));
+ok(r1.status === 0 && bf['戸田_2'] && bf['戸田_2'].chakuju === '2-1-3' && bf['戸田_2'].payout === '¥2,500' && bf['津_3'].payout === '¥12,340', '結果が無いカードは、払戻データから補完される');
+ok(Object.values(bf).every(x => x.source === 'official_payouts_backfill' && x.kind === 'confirmed'), '各件に source:"official_payouts_backfill"');
+ok(!bf['桐生_1'], '既存で確定済みのカードは補完しない(払戻データと食い違っても既存を優先)');
+ok(!bf['住之江_4'], '払戻データが無いカードは作らない(推測しない)');
+ok(h(ef) === before, '既存の結果ファイルは書き換えない');
+ok(!fs.existsSync(path.join(wild, `results_backfill_${T}.json`)), '当日分は補完しない(通常の取得に任せる)');
+const mt = fs.statSync(path.join(wild, `results_backfill_${D}.json`)).mtimeMs, r2 = run();
+ok(fs.statSync(path.join(wild, `results_backfill_${D}.json`)).mtimeMs === mt && /"日数":0/.test(r2.stdout), 'もう一度走らせても変わらない(冪等)');
+const W = require('../scripts/lib/wild_live'); delete process.env.GARON_WILD_DIR;
+const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'backfill_wild_results_from_payouts.js'), 'utf8').replace(/\/\/.*$/gm, '');
+ok(!/fetch\(|https?:\/\/|spawn|exec\(/.test(src), '新しい通信は無い');
+ok(!/loadResults\s*=|writeJsonAtomic\(W\.resultsFile/.test(src), '既存の結果ファイルへの書き込み経路が無い');
+const lw = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'lib', 'wild_live.js'), 'utf8');
+ok(!/results_backfill/.test(lw), '本番の読み込み(wild_live.loadResults)は補完ファイルを読まない=稼働状況・通知・既存の成績に影響しない');
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

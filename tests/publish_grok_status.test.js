@@ -16,4 +16,12 @@ t('項目は必要なものだけ(買い目・配分・合成・確率・個人�
   const s = JSON.stringify(j); ['lines', 'stake', 'gosei', 'upset', 'my', 'ts.net', 'token', 'ghp_', 'github_pat', 'AI', 'エンジン'].forEach(w => assert.ok(!s.includes(w), w));
 });
 t('内容の署名は更新時刻に左右されない', () => { assert.equal(sig(j), sig(Object.assign({}, j, { updatedAtJst: 'x' }))); });
+
+t('J(2026-12-02追加): Jは出る・strongは🔥(0.155以上)の印だけ・買い目や確率は出ない・他の項目は増えない', () => {
+  const sj = { date: '2026-12-02', entryRaces: [mk({ venue: '下関', race: 4, tier: 'J', strong: true }), mk({ venue: '鳴門', race: 7, tier: 'J', strong: false, result: { state: 'miss', win: '2-1-4' } }), mk({ venue: '若松', race: 2, tier: 'L' })] };
+  const jj = buildPublicJson(now, sj);
+  assert.deepEqual(jj.races.map(r => r.venue + r.race + r.type + (r.strong ? '🔥' : '')), ['鳴門7J', '下関4J🔥']);   // 入力は新しい順→締切の早い順。Lは出ない
+  jj.races.forEach(r => assert.deepEqual(Object.keys(r), ['venue', 'race', 'type', 'result', 'payoutMultiple', 'strong']));
+  const str = JSON.stringify(jj); ['lines', 'stake', 'gosei', 'p12', 'axis', 'AI', 'エンジン'].forEach(w => assert.ok(!str.includes(w), w));
+});
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
