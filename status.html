@@ -81,7 +81,7 @@ const fmt=iso=>{try{return new Date(iso).toLocaleString('ja-JP',{timeZone:'Asia/
 const agoMin=iso=>iso?Math.round((Date.now()-new Date(iso).getTime())/60000):null;
 // 2026-09-24変更(非公開化): 公開Gistではなく、PC(RaceOps)からTailscale経由で取得する。Tailscaleに接続していないと表示されない。
 const STATUS_URL='https://yuta-1.taile1e601.ts.net/api/status';
-async function getFile(name){const r=await fetch(STATUS_URL,{cache:'no-store'});if(!r.ok)throw new Error('PCから取得できません: HTTP '+r.status);return r.json();}
+async function getFile(name){const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(STATUS_URL,{cache:'no-store',signal:c.signal});if(!r.ok)throw new Error('PCから取得できません: HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}}
 const stat=(v,l)=>`<div class="st"><div class="sv">${v}</div><div class="sl">${l}</div></div>`;
 const row=(k,v)=>`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 const roiCls=v=>v==null?'mu':v>=1?'up':'dn';
@@ -379,17 +379,27 @@ function render(s){
   drawTabs();
   document.getElementById('app').innerHTML=h;
   lastStatus=s;renderDisp(s);
-  document.getElementById('last').textContent='表示更新 '+fmt(new Date().toISOString());
+  showLast();
 }
 let curTab='today';try{curTab=localStorage.getItem('garon_status_tab')||'today'}catch(e){}
 function drawTabs(){const T=[['today','今日'],['perf','成績'],['ops','稼働']];document.getElementById('tabs').innerHTML=T.map(([k,l])=>`<button class="${k===curTab?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('');}
 function setTab(k){curTab=k;try{localStorage.setItem('garon_status_tab',k)}catch(e){}if(lastStatus)render(lastStatus);window.scrollTo(0,0);}
-async function load(){
-  try{render(await getFile('garon_status_engine.json'));}
-  catch(e){document.getElementById('app').innerHTML=`<div class="card"><div class="al error">状況データを取得できませんでした。<br>${esc(e.message)}<br>PC側の更新(GARON_EngineStatus)がまだ動いていない可能性があります。</div></div>`;}
+// 2026-12-03: 取得に失敗しても直前の表示は残し、上に小さく知らせる。表示更新の時刻は、取得できた時刻のまま
+let lastOkAt=null, failing=false, loadingNow=null;
+function showLast(){document.getElementById('last').textContent=(lastOkAt?'表示更新 '+fmt(lastOkAt):'読み込み中...')+(failing?'(最新を取得できず、再試行中)':'');}
+function load(){if(!loadingNow)loadingNow=loadOnce().finally(()=>{loadingNow=null;});return loadingNow;}
+async function loadOnce(){
+  try{const s=await getFile('garon_status_engine.json');lastOkAt=new Date().toISOString();failing=false;render(s);return true;}
+  catch(e){
+    failing=true;
+    if(lastStatus){showLast();}
+    else document.getElementById('app').innerHTML=`<div class="card"><div class="al error">状況データを取得できませんでした。<br>${esc(e.message)}<br>PCかTailscaleの接続を確認してください。自動で取り直します。</div></div>`;
+    return false;
+  }
 }
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load();});
 // 2026-10-11: 「更新」を押しても何も変わって見えない(元のデータは5分おきにしか新しくならない)ため、押した手応えを出す
-async function manualLoad(){const b=document.getElementById('rbtn');if(!b||b.disabled)return;b.disabled=true;b.textContent='更新中…';try{await load();b.textContent='更新しました';}finally{setTimeout(()=>{b.textContent='更新';b.disabled=false;},1500);}}
+async function manualLoad(){const b=document.getElementById('rbtn');if(!b||b.disabled)return;b.disabled=true;b.textContent='更新中…';try{b.textContent=(await load())?'更新しました':'取得できません';}finally{setTimeout(()=>{b.textContent='更新';b.disabled=false;},1500);}}
 load(); setInterval(load,REFRESH_MS);
 </script>
 </body>
